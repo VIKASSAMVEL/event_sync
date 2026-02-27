@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Real-Time Event Synchronization Engine for managing college events, workshops, and student registrations instantly.">
+    <meta property="og:title" content="Event Sync Engine">
+    <meta property="og:description" content="College event management with live seat synchronization.">
+    <meta property="og:type" content="website">
+    <title>Real-Time Events Connect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div id="app" class="app-container">
+
+        <!-- Auth View -->
+        <section id="auth-view" class="view active">
+            <div class="auth-card">
+                <div class="brand">
+                    <div class="brand-icon">⚡</div>
+                    <h1>Event Sync Engine</h1>
+                </div>
+                <p class="subtitle" id="auth-subtitle">Log in to register for college events.</p>
+
+                <div class="auth-toggle">
+                    <button class="toggle-btn active" id="show-login">Login</button>
+                    <button class="toggle-btn" id="show-signup">Sign Up</button>
+                </div>
+
+                <form id="login-form">
+                    <div class="form-group floating-group">
+                        <input type="email" id="email" required placeholder=" ">
+                        <label for="email">College Email</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="password" id="password" required placeholder=" ">
+                        <label for="password">Password</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+                        <span>Sign In</span>
+                    </button>
+                    <div id="auth-error" class="error-msg"></div>
+                </form>
+
+                <form id="signup-form" class="d-none">
+                    <div class="form-group floating-group">
+                        <input type="text" id="signup-name" required placeholder=" ">
+                        <label for="signup-name">Full Name</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="email" id="signup-email" required placeholder=" ">
+                        <label for="signup-email">College Email</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="password" id="signup-password" required placeholder=" ">
+                        <label for="signup-password">Password</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="signup-btn">
+                        <span>Create Account</span>
+                    </button>
+                    <div id="signup-error" class="error-msg"></div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Dashboard View -->
+        <section id="dashboard-view" class="view">
+            <nav class="navbar">
+                <div class="brand-sm">
+                    <span class="icon">⚡</span> Event Sync
+                </div>
+                <div class="nav-links">
+                    <button id="nav-all-events-btn" class="btn btn-ghost d-none">All Events</button>
+                    <button id="nav-my-events-btn" class="btn btn-ghost d-none">My Events</button>
+                    <button id="admin-panel-btn" class="btn btn-ghost d-none">Admin Panel</button>
+                    <span id="user-display" class="badge badge-subtle"></span>
+                    <button id="logout-btn" class="btn btn-ghost">Log Out</button>
+                </div>
+            </nav>
+
+            <main class="dashboard-content" id="main-events-view">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Upcoming Events</h2>
+                        <p class="text-muted">Live seat availability synchronized across all users.</p>
+                    </div>
+                </div>
+
+                <div class="search-container">
+                    <input type="text" id="search-input" class="search-input"
+                        placeholder="Search events by title or description...">
+                    <span class="search-icon">🔍</span>
+                </div>
+
+                <div class="live-indicator">
+                    <span class="pulse"></span> Connected to Real-Time Server
+                </div>
+
+                <div id="events-grid" class="events-grid">
+                    <!-- Events injected via JS -->
+                </div>
+            </main>
+
+            <!-- Admin Panel (Hidden by default) -->
+            <main class="dashboard-content d-none" id="main-admin-view">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Admin Dashboard</h2>
+                        <p class="text-muted">Manage events, view users, and track registrations.</p>
+                    </div>
+                    <button id="create-event-btn" class="btn btn-primary">
+                        + New Event
+                    </button>
+                    <button id="back-to-events-btn" class="btn btn-ghost">Back to Events</button>
+                </div>
+
+                <div class="admin-sections">
+                    <div class="admin-card text-center" id="load-users-btn" style="cursor: pointer;">
+                        <h3>View All Users</h3>
+                        <p class="text-muted" style="margin-top:0.5rem;font-size:0.8rem">See all registered students in
+                            the system</p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 2.5rem; margin-bottom: 1.5rem;">Manage Events</h3>
+                <div id="admin-events-grid" class="events-grid">
+                    <!-- Admin events injected via JS -->
+                </div>
+
+                <div id="admin-results" class="admin-list-container d-none" style="margin-top: 2rem;">
+                    <!-- Admin fetch results injected here -->
+                </div>
+            </main>
+        </section>
+
+        <!-- Admin Make Event Modal -->
+        <div id="create-modal" class="modal">
+            <div class="modal-content auth-card">
+                <div class="modal-header">
+                    <h2 id="modal-title">Broadcast New Event</h2>
+                    <span class="close-btn" id="close-modal">&times;</span>
+                </div>
+                <form id="create-form">
+                    <div class="form-group">
+                        <label for="new-title">Event Title</label>
+                        <input type="text" id="new-title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-desc">Description</label>
+                        <input type="text" id="new-desc" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-seats">Total Seats Available</label>
+                        <input type="number" id="new-seats" min="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="modal-submit-btn">Create Event</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Profile Modal -->
+        <div id="profile-modal" class="modal">
+            <div class="modal-content auth-card">
+                <div class="modal-header">
+                    <h2 id="profile-modal-title">Edit Profile</h2>
+                    <span class="close-btn" id="close-profile-modal">&times;</span>
+                </div>
+                <form id="profile-form">
+                    <div class="form-group floating-group">
+                        <input type="text" id="edit-name" required placeholder=" ">
+                        <label for="edit-name">Display Name</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="profile-submit-btn">Save
+                        Changes</button>
+                    <div id="profile-error" class="error-msg" style="margin-top: 10px;"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Attendees Modal (Admin) -->
+        <div id="attendees-modal" class="modal">
+            <div class="modal-content auth-card" style="max-width: 600px;">
+                <div class="modal-header">
+                    <h2 id="attendees-modal-title">Event Attendees</h2>
+                    <span class="close-btn" id="close-attendees-modal">&times;</span>
+                </div>
+                <div id="attendees-list-container" style="max-height: 400px; overflow-y: auto; margin-top: 1rem;">
+                    <!-- Attendees list injected here -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
