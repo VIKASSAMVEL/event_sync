@@ -46,12 +46,12 @@ router.delete('/events/:eventId/attendees/:userId', [auth, isAdmin], async (req,
     const userId = req.params.userId;
 
     try {
-        await db.execute('START TRANSACTION');
+        await db.query('START TRANSACTION');
 
         const [existingReg] = await db.execute('SELECT * FROM registrations WHERE event_id = ? AND user_id = ? FOR UPDATE', [eventId, userId]);
 
         if (existingReg.length === 0) {
-            await db.execute('ROLLBACK');
+            await db.query('ROLLBACK');
             return res.status(404).json({ message: 'User is not registered for this event' });
         }
 
@@ -61,7 +61,7 @@ router.delete('/events/:eventId/attendees/:userId', [auth, isAdmin], async (req,
         // Increment available seats
         await db.execute('UPDATE events SET available_seats = available_seats + 1 WHERE id = ?', [eventId]);
 
-        await db.execute('COMMIT');
+        await db.query('COMMIT');
 
         // Fetch updated event to emit real-time update
         const [eventResult] = await db.execute('SELECT * FROM events WHERE id = ?', [eventId]);
@@ -73,7 +73,7 @@ router.delete('/events/:eventId/attendees/:userId', [auth, isAdmin], async (req,
 
         res.json({ message: 'User successfully removed from event' });
     } catch (error) {
-        await db.execute('ROLLBACK');
+        await db.query('ROLLBACK');
         console.error(error);
         res.status(500).json({ message: 'Server error removing attendee' });
     }

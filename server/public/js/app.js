@@ -152,6 +152,25 @@ logoutBtn.addEventListener('click', () => {
     showAuth();
 });
 
+// Header Navigation Logic
+navAllEventsBtn.addEventListener('click', () => {
+    currentStudentView = 'all';
+    navAllEventsBtn.classList.add('btn-primary');
+    navAllEventsBtn.classList.remove('btn-ghost');
+    navMyEventsBtn.classList.add('btn-ghost');
+    navMyEventsBtn.classList.remove('btn-primary');
+    fetchEvents(false, false);
+});
+
+navMyEventsBtn.addEventListener('click', () => {
+    currentStudentView = 'my';
+    navMyEventsBtn.classList.add('btn-primary');
+    navMyEventsBtn.classList.remove('btn-ghost');
+    navAllEventsBtn.classList.add('btn-ghost');
+    navAllEventsBtn.classList.remove('btn-primary');
+    fetchEvents(false, true);
+});
+
 // View Management
 function showAuth() {
     dashboardView.classList.remove('active');
@@ -167,8 +186,12 @@ function showDashboard() {
 
     if (currentUser.role === 'admin') {
         adminPanelBtn.classList.remove('d-none');
+        navAllEventsBtn.classList.add('d-none');
+        navMyEventsBtn.classList.add('d-none');
     } else {
         adminPanelBtn.classList.add('d-none');
+        navAllEventsBtn.classList.remove('d-none');
+        navMyEventsBtn.classList.remove('d-none');
     }
 
     initRealTimeEngine();
@@ -235,7 +258,9 @@ function updateDOMSeatCount(eventId, newCount) {
 }
 
 // Data Fetching
-async function fetchEvents(isAdminView = false) {
+let currentStudentView = 'all';
+
+async function fetchEvents(isAdminView = false, isMyEvents = false) {
     const grid = isAdminView ? adminEventsGrid : eventsGrid;
     if (!grid) return;
 
@@ -246,11 +271,19 @@ async function fetchEvents(isAdminView = false) {
                 'Authorization': `Bearer ${currentUser?.token || ''}`
             }
         });
-        const events = await res.json();
+        let events = await res.json();
+
+        if (isMyEvents) {
+            events = events.filter(ev => ev.is_registered === true);
+        }
 
         grid.innerHTML = '';
         if (events.length === 0) {
-            grid.innerHTML = '<p class="text-muted">No events currently scheduled.</p>';
+            if (isMyEvents) {
+                grid.innerHTML = '<p class="text-muted">You are not registered for any events yet.</p>';
+            } else {
+                grid.innerHTML = '<p class="text-muted">No events currently scheduled.</p>';
+            }
             return;
         }
 
@@ -271,15 +304,19 @@ function generateEventCard(ev, isAdminView = false) {
     let btnClass = 'btn-primary';
     let btnText = 'Register Now';
     let disabledAttr = '';
+    let clickHandler = `registerForEvent(${ev.id})`;
+    let unregisterStyle = '';
 
     if (isRegistered) {
-        btnClass = '';
-        btnText = 'Registered ✓';
-        disabledAttr = 'disabled';
+        btnClass = 'btn-ghost';
+        btnText = 'Unregister';
+        clickHandler = `unregisterForEvent(${ev.id})`;
+        unregisterStyle = 'color: var(--danger); border: 1px solid var(--danger);';
     } else if (isSoldOut) {
         btnClass = '';
         btnText = 'Sold Out';
         disabledAttr = 'disabled';
+        clickHandler = '';
     }
 
     const lowClass = ev.available_seats <= 5 && !isSoldOut ? 'low' : '';
@@ -317,7 +354,8 @@ function generateEventCard(ev, isAdminView = false) {
             <button class="btn btn-block ${btnClass}" 
                     id="btn-${ev.id}"
                     ${disabledAttr} 
-                    onclick="registerForEvent(${ev.id})">
+                    ${clickHandler ? `onclick="${clickHandler}"` : ''}
+                    style="${unregisterStyle}">
                 ${btnText}
             </button>
             ${adminActions}
@@ -422,6 +460,40 @@ window.registerForEvent = async function (eventId) {
         alert(err.message);
         btn.textContent = originalText;
         btn.disabled = false;
+    }
+}
+window.unregisterForEvent = async function (eventId) {
+    if (!currentUser) return;
+
+    if (!confirm('Are you sure you want to unregister from this event?')) return;
+
+    const btn = document.getElementById(`btn-${eventId}`);
+    const originalText = btn.textContent;
+    btn.textContent = 'Unregistering...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/events/${eventId}/register`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${currentUser.token}` }
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to unregister');
+
+        btn.textContent = 'Unregistered!';
+
+        // Re-fetch events to update the view (especially if we are in "My Events" view, it should disappear)
+        setTimeout(() => {
+            fetchEvents(false, currentStudentView === 'my');
+        }, 1000);
+
+    } catch (err) {
+        alert(err.message);
+        if (btn) {
+            btn.textContent = originalText;
+            btn.disabled = false;
+        }
     }
 }
 

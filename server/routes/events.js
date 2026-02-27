@@ -120,12 +120,12 @@ router.delete('/:id/register', auth, async (req, res) => {
     const userId = req.user.id;
 
     try {
-        await db.execute('START TRANSACTION');
+        await db.query('START TRANSACTION');
 
         const [existingReg] = await db.execute('SELECT * FROM registrations WHERE event_id = ? AND user_id = ? FOR UPDATE', [eventId, userId]);
 
         if (existingReg.length === 0) {
-            await db.execute('ROLLBACK');
+            await db.query('ROLLBACK');
             return res.status(400).json({ message: 'You are not registered for this event' });
         }
 
@@ -135,7 +135,7 @@ router.delete('/:id/register', auth, async (req, res) => {
         // Increment available seats
         await db.execute('UPDATE events SET available_seats = available_seats + 1 WHERE id = ?', [eventId]);
 
-        await db.execute('COMMIT');
+        await db.query('COMMIT');
 
         // Fetch updated event to emit
         const [eventResult] = await db.execute('SELECT * FROM events WHERE id = ?', [eventId]);
@@ -147,7 +147,7 @@ router.delete('/:id/register', auth, async (req, res) => {
 
         res.json({ message: 'Successfully unregistered from event' });
     } catch (error) {
-        await db.execute('ROLLBACK');
+        await db.query('ROLLBACK');
         console.error(error);
         res.status(500).json({ message: 'Server error during unregistration' });
     }
